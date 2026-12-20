@@ -1,0 +1,383 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[polish]{babel}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\geometry{margin=2.5cm}
+
+\lstset{
+  language=SQL,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\bfseries,
+  breaklines=true,
+  frame=single,
+  columns=flexible
+}
+
+\title{Dokumentacja projektu dynamicznej aplikacji internetowej\\[0.3em]
+\large Organizer sesji klubu gier planszowych}
+\author{Zespół projektowy: \textit{Volodymyr Yaresko, Kacper Witczak, [...]}}
+\date{Grudzień 2026}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+%=====================================================
+\section{Cel projektu}
+%=====================================================
+
+\subsection*{Przeznaczenie aplikacji i problem}
+Aplikacja \textbf{Organizer sesji klubu gier planszowych} służy do planowania i koordynowania sesji gier w klubie, w którym liczba egzemplarzy gier jest ograniczona. Problem, który rozwiązuje, to brak jednego miejsca, w którym widać, które gry są zajęte w danym dniu i o danej godzinie, kto w nich uczestniczy oraz jakie są wyniki. Bez takiej ewidencji dochodzi do podwójnych rezerwacji tego samego egzemplarza, a wyniki rozgrywek giną lub są zapisywane nieczytelnie.
+
+\subsection*{Grupa docelowa użytkowników}
+\begin{itemize}
+  \item \textbf{Moderatorzy klubu} -- osoby zarządzające bazą gier, rezerwujące sesje i wpisujące wyniki. Logują się do aplikacji.
+  \item \textbf{Członkowie klubu i goście} -- uczestnicy sesji, wpisywani do systemu z imienia. Nie posiadają kont i nie logują się.
+\end{itemize}
+
+\subsection*{Podstawowe zadania realizowane przez aplikację}
+\begin{enumerate}
+  \item Prowadzenie listy gier dostępnych w klubie wraz z liczbą egzemplarzy.
+  \item Rezerwacja sesji na wybrany dzień i godzinę z przypisaniem konkretnych egzemplarzy gier.
+  \item Podgląd gier zajętych w wybranym przedziale czasu, z liczbą uczestników i użytymi egzemplarzami.
+  \item Rejestracja uczestników sesji oraz wpisywanie wyników (punkty, miejsca, drużyny, flaga porażki wspólnej).
+  \item Zestawienia: liczba rozegranych sesji według gier oraz ranking skuteczności uczestników.
+\end{enumerate}
+
+\subsection*{Korzyści wynikające z zastosowania rozwiązania}
+\begin{itemize}
+  \item Eliminacja konfliktów rezerwacji dzięki kontroli zajętości poszczególnych egzemplarzy.
+  \item Trwała historia wyników, dostępna do przeglądania i analizy.
+  \item Szybkie sprawdzenie, czy w danym terminie można zagrać w konkretną grę.
+  \item Uporządkowanie pracy moderatorów, którzy dotychczas prowadzili te informacje ręcznie.
+\end{itemize}
+
+\subsection*{Zakres funkcjonalny aplikacji}
+Zakres obejmuje: logowanie moderatora, zarządzanie katalogiem gier i egzemplarzy, rezerwację i edycję sesji, rejestrację uczestników i wyników, przeglądanie historii sesji oraz zestawienia statystyczne.
+
+\subsection*{Uzasadnienie wyboru tematyki}
+Tematyka jest bliska rzeczywistym potrzebom klubu gier planszowych i pozwala zaprojektować relacyjną bazę danych z wyraźnymi zależnościami: gra ma wiele egzemplarzy, egzemplarz może być użyty w wielu sesjach, a sesja ma wielu uczestników i wyniki. Dzięki temu baza danych i walidacja formularzy są wyraźnie widoczne w aplikacji, a zakres można dostosować do czasu realizacji projektu.
+
+%=====================================================
+\section{Wymagania wstępne i założenia projektowe}
+%=====================================================
+
+\subsection*{Wymagania funkcjonalne}
+
+\begin{longtable}{p{1.6cm} p{5.6cm} p{6.4cm}}
+\toprule
+\textbf{ID} & \textbf{Funkcja} & \textbf{Opis} \\
+\midrule
+\endhead
+F1 & Logowanie moderatora & Logowanie loginem i hasłem, wylogowanie, ochrona stron moderatorskich przed dostępem anonimowym. \\
+F2 & Katalog gier & Moderator dodaje, edytuje i usuwa gry oraz ich egzemplarze. Lista gier jest utrzymywana przez administratora. \\
+F3 & Rezerwacja sesji & Wybór daty, godziny początku i końca, gry oraz egzemplarzy. System odrzuca rezerwację kolidującą z zajętym egzemplarzem. \\
+F4 & Podgląd zajętości & Lista gier zajętych w wybranym dniu i przedziale godzin, z liczbą uczestników i użytymi egzemplarzami. \\
+F5 & Uczestnicy sesji & Dodawanie uczestników (gości) po imieniu, z przypisaniem do drużyny, jeśli gra jest drużynowa. \\
+F6 & Wyniki sesji & Wpis wyników punktowych lub miejsc oraz flagi ``wszyscy przegrali'' dla gier kooperacyjnych. \\
+F7 & Historia sesji & Lista sesji z filtrowaniem po dacie i grze oraz widok szczegółów. \\
+F8 & Edycja i anulowanie & Moderator zmienia lub usuwa rezerwację. Usunięcie sesji usuwa jej uczestników i powiązania z egzemplarzami. \\
+F9 & Zestawienia & Liczba rozegranych sesji według gier oraz ranking uczestników według procentu wygranych. \\
+\bottomrule
+\end{longtable}
+
+\subsection*{Wymagania niefunkcjonalne}
+
+\begin{longtable}{p{1.6cm} p{5.6cm} p{6.4cm}}
+\toprule
+\textbf{ID} & \textbf{Kategoria} & \textbf{Wymaganie} \\
+\midrule
+\endhead
+N1 & Poprawność & Aplikacja nie dopuszcza do podwójnej rezerwacji tego samego egzemplarza w nakładających się przedziałach czasu. \\
+N2 & Poprawność & Liczba uczestników sesji mieści się w przedziale minimalnej i maksymalnej liczby graczy danej gry. \\
+N3 & Bezpieczeństwo & Hasła moderatorów są przechowywane wyłącznie jako skróty. Dostęp do stron moderatorskich wymaga aktywnej sesji. \\
+N4 & Bezpieczeństwo & Formularze są zabezpieczone tokenem CSRF, a dane wyjściowe są escapowane przed wyświetleniem. \\
+N5 & Wygoda użytkowania & Formularze pokazują czytelne komunikaty o błędach przy polach, które zostały źle wypełnione, a dane wprowadzone poprawnie nie są tracone. \\
+N6 & Dostępność & Interfejs jest czytelny na ekranach o szerokości od 360\,px wzwyż (układ z \texttt{@media}). \\
+N7 & Estetyka & Interfejs jest prosty, spójny kolorystycznie i adekwatny do tematyki gier planszowych. \\
+N8 & Niezawodność & Operacje zapisu do bazy są wykonywane w transakcji, a błędy bazy danych są obsługiwane bez ujawniania szczegółów technicznych użytkownikowi. \\
+\bottomrule
+\end{longtable}
+
+\subsection*{Wykorzystywane technologie}
+
+\begin{longtable}{p{4.2cm} p{10.4cm}}
+\toprule
+\textbf{Warstwa} & \textbf{Technologia} \\
+\midrule
+\endhead
+Język serwerowy & PHP (wersja 8.5.14+) \\
+Baza danych & MySQL 8.0\\
+Dostęp do bazy & Rozszerzenie PDO z zapytaniami przygotowanymi \\
+Sesje i logowanie & Mechanizm sesji PHP, funkcje \texttt{password\_hash} i \texttt{password\_verify} \\
+Klient & HTML5 i CSS3, bez JavaScript \\
+Narzędzia & phpMyAdmin do tworzenia struktury i eksportu bazy \\
+\bottomrule
+\end{longtable}
+
+\subsection*{Założenia dotyczące danych}
+\begin{itemize}
+  \item Dane przechowywane w systemie to: katalog gier, egzemplarze, konta moderatorów, sesje, rezerwacje egzemplarzy oraz uczestnicy z wynikami.
+  \item Dane są wprowadzane wyłącznie przez moderatorów za pomocą formularzy. Aplikacja nie pobiera danych z zewnętrznych źródeł.
+  \item Uczestnicy-goście są identyfikowani wyłącznie przez imię. Nie tworzy się dla nich osobnych kont.
+  \item Wyniki są wpisywane po zakończeniu sesji, a rezerwacja zapisywana jest przed rozgrywką.
+\end{itemize}
+
+\subsection*{Zakres walidacji danych}
+
+\begin{longtable}{p{4cm} p{5.6cm} p{5cm}}
+\toprule
+\textbf{Pole} & \textbf{Reguła} & \textbf{Miejsce kontroli} \\
+\midrule
+\endhead
+Tytuł gry & Wymagany, 1--100 znaków, unikalny & Formularz, baza (\texttt{UNIQUE}) \\
+Liczba graczy & Liczby całkowite, $1 \le$ min $\le$ max $\le 99$ & Formularz, baza (\texttt{CHECK}) \\
+Data i godzina sesji & Wymagane, koniec późniejszy niż początek & Formularz, baza (\texttt{CHECK}) \\
+Egzemplarze & Co najmniej jeden, wszystkie wolne w wybranym przedziale & Logika PHP przed zapisem \\
+Liczba uczestników & Mieści się w przedziale graczy danej gry & Logika PHP przed zapisem \\
+Imię uczestnika & Wymagane, 1--50 znaków & Formularz \\
+Nazwa drużyny & Opcjonalna, do 30 znaków & Formularz \\
+Wynik punktowy & Liczba całkowita z zakresu $-9999$ do $9999$ & Formularz, baza \\
+Miejsce & Liczba całkowita $\ge 1$ & Formularz, baza \\
+Login i hasło moderatora & Login 3--50 znaków, hasło zgodne z konfiguracją serwera & Logowanie \\
+\bottomrule
+\end{longtable}
+
+\subsection*{Podstawowe mechanizmy bezpieczeństwa}
+\begin{itemize}
+  \item Zapytania do bazy wyłącznie przez PDO z parametrami (ochrona przed SQL Injection).
+  \item Dane wyjściowe przepuszczane przez \texttt{htmlspecialchars} (ochrona przed XSS).
+  \item Token CSRF w każdym formularzu zmieniającym dane.
+  \item Identyfikator sesji regenerowany po zalogowaniu, a dane konfiguracyjne (w tym skrót hasła) przechowywane poza katalogiem publicznym.
+  \item Wzorzec POST--Redirect--GET po każdym zapisie, aby odświeżenie strony nie powodowało ponownego zapisu.
+\end{itemize}
+
+%=====================================================
+\section{Projekt architektury bazy danych}
+%=====================================================
+
+\subsection*{Opis struktury bazy danych}
+Baza składa się z sześciu tabel. Gry są przechowywane osobno od ich egzemplarzy, ponieważ rezerwacja dotyczy konkretnego egzemplarza, a nie tytułu. Dzięki temu można zarezerwować dwa identyczne egzemplarze tej samej gry w tym samym czasie, ale nie jeden egzemplarz dwa razy. Sesja nie jest powiązana bezpośrednio z grą, lecz z egzemplarzami przez tabelę łączącą \texttt{sesja\_egzemplarze}. Uczestnicy są przypisani do sesji, a wyniki znajdują się w tej samej tabeli co uczestnicy, ponieważ opisują ich udział w konkretnej rozgrywce.
+
+\subsection*{Wykaz tabel, pól i typów danych}
+
+\noindent\textbf{Tabela \texttt{gry}}
+\begin{longtable}{p{2.7cm} p{6cm} p{7.2cm}}
+\toprule
+\textbf{Pole} & \textbf{Typ} & \textbf{Opis / ograniczenia} \\
+\midrule
+\endhead
+\texttt{id} & INT UNSIGNED & Klucz główny, AUTO\_INCREMENT \\
+\texttt{tytul} & VARCHAR(100) & NOT NULL, UNIQUE \\
+\texttt{min\_graczy} & TINYINT UNSIGNED & NOT NULL \\
+\texttt{max\_graczy} & TINYINT UNSIGNED & NOT NULL, \texttt{CHECK (min\_graczy <= max\_graczy)} \\
+\texttt{typ\_punktacji} & ENUM('punkty','miejsca','brak') & NOT NULL \\
+\bottomrule
+\end{longtable}
+
+\noindent\textbf{Tabela \texttt{egzemplarze}}
+\begin{longtable}{p{3.7cm} p{4.2cm} p{7.2cm}}
+\toprule
+\textbf{Pole} & \textbf{Typ} & \textbf{Opis / ograniczenia} \\
+\midrule
+\endhead
+\texttt{id} & INT UNSIGNED & Klucz główny, AUTO\_INCREMENT \\
+\texttt{gra\_id} & INT UNSIGNED & NOT NULL, klucz obcy do \texttt{gry.id} (ON DELETE RESTRICT) \\
+\texttt{numer} & TINYINT UNSIGNED & NOT NULL, UNIQUE razem z \texttt{gra\_id} \\
+\bottomrule
+\end{longtable}
+
+\noindent\textbf{Tabela \texttt{moderatorzy}}
+\begin{longtable}{p{3.7cm} p{4.2cm} p{7.2cm}}
+\toprule
+\textbf{Pole} & \textbf{Typ} & \textbf{Opis / ograniczenia} \\
+\midrule
+\endhead
+\texttt{id} & INT UNSIGNED & Klucz główny, AUTO\_INCREMENT \\
+\texttt{login} & VARCHAR(50) & NOT NULL, UNIQUE \\
+\texttt{haslo\_hash} & VARCHAR(255) & NOT NULL, skrót wygenerowany przez \texttt{password\_hash} \\
+\bottomrule
+\end{longtable}
+
+\noindent\textbf{Tabela \texttt{sesje}}
+\begin{longtable}{p{3.7cm} p{4.2cm} p{7.2cm}}
+\toprule
+\textbf{Pole} & \textbf{Typ} & \textbf{Opis / ograniczenia} \\
+\midrule
+\endhead
+\texttt{id} & INT UNSIGNED & Klucz główny, AUTO\_INCREMENT \\
+\texttt{moderator\_id} & INT UNSIGNED & NOT NULL, klucz obcy do \texttt{moderatorzy.id} (ON DELETE RESTRICT) \\
+\texttt{poczatek} & DATETIME & NOT NULL \\
+\texttt{koniec} & DATETIME & NOT NULL, \texttt{CHECK (koniec > poczatek)} \\
+\texttt{wszyscy\_przegrali} & BOOLEAN & NOT NULL, DEFAULT FALSE; flaga gier kooperacyjnych \\
+\bottomrule
+\end{longtable}
+
+\noindent\textbf{Tabela \texttt{sesja\_egzemplarze}} (tabela łącząca)
+\begin{longtable}{p{3.7cm} p{4.2cm} p{7.2cm}}
+\toprule
+\textbf{Pole} & \textbf{Typ} & \textbf{Opis / ograniczenia} \\
+\midrule
+\endhead
+\texttt{sesja\_id} & INT UNSIGNED & Klucz główny (razem z \texttt{egzemplarz\_id}), klucz obcy do \texttt{sesje.id} (ON DELETE CASCADE) \\
+\texttt{egzemplarz\_id} & INT UNSIGNED & Klucz główny (razem z \texttt{sesja\_id}), klucz obcy do \texttt{egzemplarze.id} (ON DELETE RESTRICT) \\
+\bottomrule
+\end{longtable}
+
+\noindent\textbf{Tabela \texttt{uczestnicy}}
+\begin{longtable}{p{3.7cm} p{4.2cm} p{7.2cm}}
+\toprule
+\textbf{Pole} & \textbf{Typ} & \textbf{Opis / ograniczenia} \\
+\midrule
+\endhead
+\texttt{id} & INT UNSIGNED & Klucz główny, AUTO\_INCREMENT \\
+\texttt{sesja\_id} & INT UNSIGNED & NOT NULL, klucz obcy do \texttt{sesje.id} (ON DELETE CASCADE) \\
+\texttt{imie} & VARCHAR(50) & NOT NULL, UNIQUE razem z \texttt{sesja\_id} \\
+\texttt{druzyna} & VARCHAR(30) & NULL; nazwa drużyny, jeśli gra jest drużynowa \\
+\texttt{wynik} & INT & NULL; wynik punktowy, dozwolony zakres $-9999$ do $9999$ \\
+\texttt{miejsce} & TINYINT UNSIGNED & NULL; miejsce w rozgrywce, $\ge 1$ \\
+\bottomrule
+\end{longtable}
+
+\subsection*{Klucze i relacje}
+
+\begin{itemize}
+  \item \textbf{Klucze główne:} \texttt{id} w każdej tabeli z wyjątkiem tabeli \texttt{sesja\_egzemplarze}, gdzie kluczem złożonym jest para (\texttt{sesja\_id}, \texttt{egzemplarz\_id}).
+  \item \textbf{Klucze obce:} \texttt{egzemplarze.gra\_id} $\to$ \texttt{gry.id}; \texttt{sesje.moderator\_id} $\to$ \texttt{moderatorzy.id}; \texttt{sesja\_egzemplarze.sesja\_id} $\to$ \texttt{sesje.id}; \texttt{sesja\_egzemplarze.egzemplarz\_id} $\to$ \texttt{egzemplarze.id}; \texttt{uczestnicy.sesja\_id} $\to$ \texttt{sesje.id}.
+  \item \textbf{Relacja 1:N} między \texttt{gry} a \texttt{egzemplarze}: jedna gra ma wiele egzemplarzy.
+  \item \textbf{Relacja 1:N} między \texttt{moderatorzy} a \texttt{sesje}: moderator rezerwuje wiele sesji.
+  \item \textbf{Relacja 1:N} między \texttt{sesje} a \texttt{uczestnicy}: sesja ma wielu uczestników.
+  \item \textbf{Relacja N:M} między \texttt{sesje} a \texttt{egzemplarze}: sesja może używać wielu egzemplarzy, a egzemplarz może być użyty w wielu sesjach (w różnych terminach). Realizuje ją tabela \texttt{sesja\_egzemplarze}.
+\end{itemize}
+
+\subsection*{Diagram relacji encji}
+
+\begin{figure}[h]
+  \centering
+  \fbox{\parbox{0.9\linewidth}{\centering\vspace{3cm}
+    \textit{[Miejsce na diagram ERD lub zrzut ekranu z phpMyAdmin (Widok projektu)]}\vspace{3cm}}}
+  \caption{Diagram relacji encji bazy danych Organizera}
+\end{figure}
+
+\subsection*{Przykładowe dane}
+
+\noindent\textbf{Tabela \texttt{gry}}
+\begin{tabular}{rlrrl}
+\toprule
+\textbf{id} & \textbf{tytul} & \textbf{min\_graczy} & \textbf{max\_graczy} & \textbf{typ\_punktacji} \\
+\midrule
+1 & Catan & 3 & 4 & punkty \\
+2 & Pandemic & 2 & 4 & brak \\
+3 & Dixit & 3 & 6 & punkty \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.5em}
+\noindent\textbf{Tabela \texttt{egzemplarze}}
+\begin{tabular}{rrr}
+\toprule
+\textbf{id} & \textbf{gra\_id} & \textbf{numer} \\
+\midrule
+1 & 1 & 1 \\
+2 & 1 & 2 \\
+3 & 2 & 1 \\
+4 & 3 & 1 \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.5em}
+\noindent\textbf{Tabela \texttt{sesje}}
+\begin{tabular}{rrlll}
+\toprule
+\textbf{id} & \textbf{moderator\_id} & \textbf{poczatek} & \textbf{koniec} & \textbf{wszyscy\_przegrali} \\
+\midrule
+1 & 1 & 2027-01-16 18:00 & 2027-01-16 20:30 & 0 \\
+2 & 1 & 2027-01-16 18:30 & 2027-01-16 20:00 & 1 \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.5em}
+\noindent\textbf{Tabela \texttt{sesja\_egzemplarze}}
+\begin{tabular}{rr}
+\toprule
+\textbf{sesja\_id} & \textbf{egzemplarz\_id} \\
+\midrule
+1 & 1 \\
+1 & 3 \\
+2 & 2 \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.5em}
+\noindent\textbf{Tabela \texttt{uczestnicy}}
+\begin{tabular}{rlllrr}
+\toprule
+\textbf{id} & \textbf{sesja\_id} & \textbf{imie} & \textbf{druzyna} & \textbf{wynik} & \textbf{miejsce} \\
+\midrule
+1 & 1 & Anna & NULL & 12 & 1 \\
+2 & 1 & Piotr & NULL & 9 & 2 \\
+3 & 2 & Marek & NULL & NULL & NULL \\
+4 & 2 & Ola & NULL & NULL & NULL \\
+\bottomrule
+\end{tabular}
+
+\noindent Sesja 2 ma ustawioną flagę \texttt{wszyscy\_przegrali}, więc jej uczestnicy nie mają miejsc ani wyników punktowych.
+
+\subsection*{Uzasadnienie organizacji danych}
+\begin{itemize}
+  \item \textbf{Trzecia postać normalna.} Każda informacja zależy od klucza swojej tabeli. Nazwa gry znajduje się tylko w tabeli \texttt{gry}, a wynik tylko w tabeli \texttt{uczestnicy}, dzięki czemu nie ma duplikacji danych.
+  \item \textbf{Oddzielne egzemplarze.} Rezerwacja dotyczy konkretnego egzemplarza, więc kontrola zajętości (wymaganie N1) jest prosta: wystarczy sprawdzić, czy dany egzemplarz nie występuje w innej sesji o nakładającym się czasie.
+  \item \textbf{Goście bez kont.} Uczestnicy są przypisani do sesji, a nie do globalnej listy osób. Unika to tworzenia kont, których nikt nie używa.
+  \item \textbf{Wyniki w tabeli uczestników.} Wynik i miejsce opisują udział osoby w konkretnej sesji, więc powiązanie ich z \texttt{uczestnicy} odpowiada rzeczywistej zależności.
+\end{itemize}
+
+\noindent\textbf{Ograniczenia tego rozwiązania.} Goście są identyfikowani po imieniu, więc dwie różne osoby o tym samym imieniu w tym samym statystycznym zestawieniu zostaną połączone. Ograniczenie dotyczy tylko rankingu i jest akceptowalne w klubie o ograniczonej liczbie członków. Liczby graczy (wymaganie N2) nie da się w pełni wymusić przez \texttt{CHECK}, ponieważ dotyczy ona relacji między dwiema tabelami. Kontrolę wykonuje logika PHP przed zapisem.
+
+\subsection*{Przykładowe zapytania SQL}
+
+\noindent\textbf{Sprawdzenie kolizji przed zapisem rezerwacji} (zwraca liczbę kolidujących sesji dla danego egzemplarza):
+\begin{lstlisting}
+SELECT COUNT(*)
+FROM sesja_egzemplarze se
+JOIN sesje s ON s.id = se.sesja_id
+WHERE se.egzemplarz_id = :egzemplarz_id
+  AND s.poczatek < :koniec
+  AND s.koniec > :poczatek;
+\end{lstlisting}
+
+\noindent\textbf{Egzemplarze wolne w wybranym przedziale} (lista do wyboru w formularzu rezerwacji):
+\begin{lstlisting}
+SELECT e.id, g.tytul, g.min_graczy, g.max_graczy
+FROM egzemplarze e
+JOIN gry g ON g.id = e.gra_id
+WHERE e.id NOT IN (
+    SELECT se.egzemplarz_id
+    FROM sesja_egzemplarze se
+    JOIN sesje s ON s.id = se.sesja_id
+    WHERE s.poczatek < :koniec
+      AND s.koniec > :poczatek
+)
+ORDER BY g.tytul, e.numer;
+\end{lstlisting}
+
+\noindent\textbf{Ranking uczestników według skuteczności} (zestawienie F9):
+\begin{lstlisting}
+SELECT u.imie,
+       COUNT(*) AS rozegrane,
+       SUM(u.miejsce = 1) AS wygrane,
+       ROUND(100 * SUM(u.miejsce = 1) / COUNT(*), 1) AS procent_wygranych
+FROM uczestnicy u
+WHERE u.miejsce IS NOT NULL
+GROUP BY u.imie
+ORDER BY wygrane DESC, procent_wygranych DESC;
+\end{lstlisting}
+
+\end{document}
